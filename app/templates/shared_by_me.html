@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Shared by me – {% endblock %}
+{% block content %}
+<h1>Shared by Me</h1>
+<p>Visible to: {% for m in members %}<strong>{{ m.member.label }}</strong> ({{ m.level }}){% if not loop.last %}, {% endif %}
+  {% else %}<span class="muted">nobody yet</span>{% endfor %} – <a href="{{ url_for('main.circle') }}">manage people</a></p>
+<h2>Nodes (with everything beneath)</h2>
+<ul class="list">
+  {% for n in nodes %}<li>📁 <a href="{{ url_for('main.node_view', node_id=n.id) }}">{{ n.name }}</a></li>
+  {% else %}<li class="muted">No nodes shared.</li>{% endfor %}
+</ul>
+<h2>Single recipes</h2>
+<ul class="list">
+  {% for r in recipes %}<li>🍽 <a href="{{ url_for('recipes.recipe_view', recipe_id=r.id) }}">{{ r.title }}</a></li>
+  {% else %}<li class="muted">No recipes shared individually.</li>{% endfor %}
+</ul>
+{% endblock %}

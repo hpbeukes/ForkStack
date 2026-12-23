@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% set current_node_id = node.id %}
+{% block title %}{{ node.name }} – {% endblock %}
+{% block content %}
+<div class="crumbs">
+  {% if node.owner_id != current_user.id %}<span class="badge">Shared by {{ node.owner.label }} – {{ level_names[level] }}</span>{% endif %}
+  {% for a in path %}<a href="{{ url_for('main.node_view', node_id=a.id) }}">{{ a.name }}</a> / {% endfor %}
+</div>
+<h1>{{ node.name }}</h1>
+
+<div class="actions">
+  {% if level >= LEVEL.CONTRIBUTE %}
+  <a class="btn primary" href="{{ url_for('recipes.recipe_new', node=node.id) }}">+ New recipe</a>
+  {% endif %}
+  {% if is_owner %}
+  <form method="post" action="{{ url_for('main.node_sharing', node_id=node.id) }}" class="share-toggle">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="shared" value="{{ '0' if node.is_shared else '1' }}">
+    <button class="btn">{{ '✔ Shared with my people – click to stop' if node.is_shared else 'Share with my people' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% if is_owner and shared_via and shared_via.id != node.id %}
+<p class="muted">Shared because "{{ shared_via.name }}" above it is shared.</p>
+{% endif %}
+{% if is_owner and (node.is_shared or shared_via) and not circle_size %}
+<p class="muted">You haven't added anyone yet – <a href="{{ url_for('main.circle') }}">add people</a>.</p>
+{% endif %}
+
+<h2>Sub-nodes</h2>
+<ul class="list">
+  {% for c in node.children %}<li>📁 <a href="{{ url_for('main.node_view', node_id=c.id) }}">{{ c.name }}</a></li>
+  {% else %}<li class="muted">None</li>{% endfor %}
+</ul>
+{% if level >= LEVEL.CONTRIBUTE %}
+<form method="post" action="{{ url_for('main.node_new') }}" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="parent_id" value="{{ node.id }}">
+  <input name="name" placeholder="New sub-node name" maxlength="200" required>
+  <button>Add node</button>
+</form>
+{% endif %}
+
+<h2>Recipes</h2>
+<ul class="list">
+  {% for p in placements %}
+  <li>🍽 <a href="{{ url_for('recipes.recipe_view', recipe_id=p.recipe_id, node=node.id) }}">{{ p.recipe.title }}</a>
+    {% if p.recipe.owner_id != current_user.id %}<span class="muted">by {{ p.recipe.owner.label }}</span>{% endif %}
+    {% if p.recipe.placements|length > 1 %}<span class="badge">reference</span>{% endif %}
+    {% if level >= LEVEL.FULL %}
+    <form method="post" action="{{ url_for('recipes.placement_delete', placement_id=p.id) }}" data-confirm="Remove this recipe from this node? The original recipe is kept.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link danger">remove</button>
+    </form>
+    {% endif %}
+  </li>
+  {% else %}<li class="muted">None</li>{% endfor %}
+</ul>
+{% if level >= LEVEL.CONTRIBUTE and my_recipes %}
+<form method="post" action="{{ url_for('main.node_place', node_id=node.id) }}" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <select name="recipe_id">{% for r in my_recipes %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select>
+  <button>Add my existing recipe here (as reference)</button>
+</form>
+{% endif %}
+
+{% if level >= LEVEL.CONTRIBUTE %}
+<details class="manage">
+  <summary>Manage this node</summary>
+  <form method="post" action="{{ url_for('main.node_rename', node_id=node.id) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="name" value="{{ node.name }}" maxlength="200" required><button>Rename</button>
+  </form>
+  {% if targets %}
+  <form method="post" action="{{ url_for('main.node_move', node_id=node.id) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="target_id">{% for t in targets %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+    <button>Move under…</button>
+  </form>
+  {% endif %}
+  {% if level >= LEVEL.FULL %}
+  <form method="post" action="{{ url_for('main.node_delete', node_id=node.id) }}"
+        data-confirm="Delete '{{ node.name }}' and EVERYTHING under it? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="danger">Delete node and everything beneath</button>
+  </form>
+  {% endif %}
+</details>
+{% endif %}
+{% endblock %}

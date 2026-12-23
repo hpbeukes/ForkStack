@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-forkstack}
+      MYSQL_USER: ${MYSQL_USER:-forkstack}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-allowed-packet=16M"]
+    volumes:
+      - forkstack_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    image: ${FORKSTACK_IMAGE:-ghcr.io/hpbeukes/forkstack:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-forkstack}
+      MYSQL_USER: ${MYSQL_USER:-forkstack}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      FORKSTACK_HTTPS: ${FORKSTACK_HTTPS:-false}
+      FORKSTACK_MAX_IMAGE_MB: ${FORKSTACK_MAX_IMAGE_MB:-5}
+      FORKSTACK_ADMIN_EMAIL: ${FORKSTACK_ADMIN_EMAIL:-}
+      FORKSTACK_ADMIN_PASSWORD: ${FORKSTACK_ADMIN_PASSWORD:-}
+    ports:
+      - "${FORKSTACK_PORT:-8473}:8000"
+
+volumes:
+  forkstack_db:

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ recipe.title }}</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: Georgia, "DejaVu Serif", serif; color: #111; line-height: 1.45; max-width: 800px; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 26pt; margin: 0 0 .2em; border-bottom: 2px solid #333; padding-bottom: .15em; }
+    h2.group { font-size: 16pt; margin: 1.2em 0 .2em; }
+    h3 { font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; margin: .9em 0 .3em; color: #444; }
+    img.dish { max-width: 100%; max-height: 9cm; display: block; margin: .6em auto; border-radius: 4px; }
+    ul.ingredients { margin: 0; padding-left: 1.2em; columns: 2; }
+    ul.ingredients li { break-inside: avoid; }
+    .method { white-space: pre-wrap; }
+    .rsection { break-inside: avoid-page; }
+    .foot { margin-top: 2em; font-size: 9pt; color: #777; }
+    .noprint { margin-bottom: 1em; }
+    @media print { .noprint { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+{% if not pdf %}<div class="noprint"><button onclick="window.print()">Print</button></div>{% endif %}
+<h1>{{ recipe.title }}</h1>
+{% if recipe.has_image %}<img class="dish" src="{{ image_uri or url_for('recipes.recipe_image', recipe_id=recipe.id) }}" alt="">{% endif %}
+{% from '_recipe_body.html' import recipe_body %}
+{{ recipe_body(recipe) }}
+<div class="foot">ForkStack · {{ recipe.owner.label }}</div>
+{% if not pdf %}<script>window.addEventListener('load', function(){ window.print(); });</script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}My people – {% endblock %}
+{% block content %}
+<h1>My people</h1>
+<p>These users can access everything you mark as <strong>Shared</strong> (a node with everything beneath it, or a single recipe),
+each at one global right. Mark items as shared on the node or recipe page.</p>
+<table>
+  <tr><th>User</th><th>Right</th><th></th></tr>
+  {% for m in members %}
+  <tr><td>{{ m.member.label }} <span class="muted">{{ m.member.email }}</span></td>
+    <td>{{ m.level }}</td>
+    <td class="acts">
+      <form method="post" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="email" value="{{ m.member.email }}">
+        <select name="level">
+          <option value="read" {{ 'selected' if m.level == 'read' }}>Read-only</option>
+          <option value="contribute" {{ 'selected' if m.level == 'contribute' }}>Contributor</option>
+        </select><button class="link">Change</button>
+      </form>
+      <form method="post" action="{{ url_for('main.circle_delete', member_id=m.id) }}"
+            data-confirm="Remove {{ m.member.label }}? They lose access to everything you shared.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link danger">Remove</button>
+      </form>
+    </td></tr>
+  {% else %}<tr><td colspan="3" class="muted">Nobody yet.</td></tr>{% endfor %}
+</table>
+<h2>Add a person</h2>
+<form method="post" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="email" name="email" placeholder="Their email (must have an approved account)" required>
+  <select name="level">
+    <option value="read">Read-only (view)</option>
+    <option value="contribute">Contributor (view, add, modify)</option>
+  </select>
+  <button class="primary">Add</button>
+</form>
+<p class="muted">Only you can delete things. Contributors can add and edit inside what you share.</p>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% if node %}{% set current_node_id = node.id %}{% endif %}
+{% block title %}{{ 'Edit' if recipe else 'New recipe' }} – {% endblock %}
+{% block content %}
+<h1>{{ 'Edit recipe' if recipe else 'New recipe' }}{% if node %} <span class="muted">in {{ node.name }}</span>{% endif %}</h1>
+<form method="post" enctype="multipart/form-data" class="recipe-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if node %}<input type="hidden" name="node" value="{{ node.id }}">{% elif node_id %}<input type="hidden" name="node" value="{{ node_id }}">{% endif %}
+  <label>Title <input name="title" value="{{ request.form.get('title', recipe.title if recipe else '') }}" maxlength="200" required></label>
+  <label>Image of dish (optional, JPEG/PNG/WebP)
+    <input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+  {% if recipe and recipe.has_image %}
+  <p><img class="dish thumb" src="{{ url_for('recipes.recipe_image', recipe_id=recipe.id) }}" alt="">
+    <label class="inline"><input type="checkbox" name="remove_image" value="1"> Remove image</label></p>
+  {% endif %}
+
+  <div id="sections">
+    {% for s in sections %}
+    <fieldset class="section">
+      <legend>Group</legend>
+      <label>Group name (optional, e.g. "Sauce"; hidden when empty)
+        <input name="section_group" value="{{ s.group_name or '' }}" maxlength="200"></label>
+      <label>Ingredients (one per line)
+        <textarea name="section_ingredients" rows="6">{{ s.ingredients or '' }}</textarea></label>
+      <label>Method
+        <textarea name="section_method" rows="8">{{ s.method or '' }}</textarea></label>
+      <button type="button" class="link danger remove-section">Remove this group</button>
+    </fieldset>
+    {% endfor %}
+  </div>
+  <p><button type="button" id="add-section">+ Add another ingredients/method group</button></p>
+  <button class="primary">Save</button>
+  <a class="btn" href="{{ url_for('recipes.recipe_view', recipe_id=recipe.id, node=node_id) if recipe else url_for('main.node_view', node_id=node.id) }}">Cancel</a>
+</form>
+{% endblock %}

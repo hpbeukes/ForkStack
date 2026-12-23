@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Unfiled – {% endblock %}
+{% block content %}
+<h1>Unfiled recipes</h1>
+<p class="muted">Your recipes that are not in any node. Open one to edit or delete it, or use "Add my existing recipe here" on a node.</p>
+<ul class="list">
+  {% for r in recipes %}<li>🍽 <a href="{{ url_for('recipes.recipe_view', recipe_id=r.id) }}">{{ r.title }}</a></li>
+  {% else %}<li class="muted">None</li>{% endfor %}
+</ul>
+{% endblock %}

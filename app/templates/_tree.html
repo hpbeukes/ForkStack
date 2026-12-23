@@ -1,0 +1,55 @@
+{% macro render_node(n) %}
+<li>
+  <details data-node="{{ n.id }}">
+    <summary><a href="{{ url_for('main.node_view', node_id=n.id) }}" data-node-link="{{ n.id }}">{{ n.name }}</a></summary>
+    <ul>
+      {% for c in n.children %}{{ render_node(c) }}{% endfor %}
+      {% for p in n.placements|sort(attribute='recipe.title') %}
+      <li class="recipe-leaf"><a href="{{ url_for('recipes.recipe_view', recipe_id=p.recipe_id, node=n.id) }}"
+          data-recipe-link="{{ p.recipe_id }}" data-in-node="{{ n.id }}">{{ p.recipe.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </details>
+</li>
+{% endmacro %}
+
+<nav class="tree" aria-label="Cook books">
+  <details open class="root">
+    <summary>My Cook Books</summary>
+    <ul>
+      {% for n in tree_my %}{{ render_node(n) }}{% endfor %}
+      {% if has_unfiled %}<li class="recipe-leaf"><a href="{{ url_for('main.unfiled') }}">Unfiled recipes</a></li>{% endif %}
+    </ul>
+    <form method="post" action="{{ url_for('main.node_new') }}" class="inline-add">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="name" placeholder="New cook book" maxlength="200" required>
+      <button>+</button>
+    </form>
+  </details>
+  <details open class="root">
+    <summary>Shared</summary>
+    <ul>
+      {% for n in tree_shared %}
+      <li class="shared-by">{{ n.owner.label }}</li>
+      {{ render_node(n) }}
+      {% endfor %}
+      {% for r in tree_shared_recipes %}
+      <li class="recipe-leaf"><a href="{{ url_for('recipes.recipe_view', recipe_id=r.id) }}"
+          data-recipe-link="{{ r.id }}" data-in-node="">{{ r.title }}</a> <span class="muted">({{ r.owner.label }})</span></li>
+      {% endfor %}
+      {% if not tree_shared and not tree_shared_recipes %}<li class="muted">Nothing shared with you yet.</li>{% endif %}
+    </ul>
+  </details>
+  <details open class="root">
+    <summary><a href="{{ url_for('main.shared_by_me') }}">Shared by Me</a></summary>
+    <ul>
+      {% for n in tree_by_me_nodes %}
+      <li><a href="{{ url_for('main.node_view', node_id=n.id) }}" title="{{ circle_summary }}">📁 {{ n.name }}</a></li>
+      {% endfor %}
+      {% for r in tree_by_me_recipes %}
+      <li class="recipe-leaf"><a href="{{ url_for('recipes.recipe_view', recipe_id=r.id) }}" title="{{ circle_summary }}">{{ r.title }}</a></li>
+      {% endfor %}
+      {% if not tree_by_me_nodes and not tree_by_me_recipes %}<li class="muted">You haven't shared anything.</li>{% endif %}
+    </ul>
+  </details>
+</nav>

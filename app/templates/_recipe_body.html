@@ -1,0 +1,15 @@
+{% macro recipe_body(recipe) %}
+{% for s in recipe.sections %}
+<section class="rsection">
+  {% if s.group_name %}<h2 class="group">{{ s.group_name }}</h2>{% endif %}
+  {% if s.ingredients %}
+  <h3>Ingredients</h3>
+  <ul class="ingredients">{% for line in s.ingredients.splitlines() if line.strip() %}<li>{{ line.strip() }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if s.method %}
+  <h3>Method</h3>
+  <div class="method">{{ s.method }}</div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endmacro %}

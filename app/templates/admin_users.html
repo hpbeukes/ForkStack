@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Users – {% endblock %}
+{% block content %}
+<h1>Users</h1>
+<table>
+  <tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.email }}</td><td>{{ u.display_name }}</td><td>{{ u.role }}</td><td>{{ u.status }}</td>
+    <td class="acts">
+      {% if u.status == 'pending' %}
+        {% for a, label in [('approve','Approve'),('reject','Reject')] %}
+        <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action=a) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ label }}</button></form>
+        {% endfor %}
+      {% elif u.status == 'active' and u.id != current_user.id %}
+        <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='disable') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link danger">Disable</button></form>
+      {% elif u.status == 'disabled' %}
+        <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='enable') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">Enable</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='password') }}" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="password" name="password" placeholder="New password" minlength="10" required><button class="link">Set</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

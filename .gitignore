@@ -1,0 +1,19 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# local DBs / tooling
+*.db
+*.sqlite3
+instance/
+.coverage
+htmlcov/
+*.egg-info/
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

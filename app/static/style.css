@@ -1,0 +1,57 @@
+:root { --bg:#faf7f2; --fg:#222; --muted:#777; --accent:#b4501e; --line:#e2dccf; --card:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.45; }
+a { color:var(--accent); }
+.topbar { display:flex; gap:1rem; align-items:center; padding:.6rem 1rem; background:var(--card); border-bottom:1px solid var(--line); }
+.topbar .brand { font-weight:700; font-size:1.2rem; text-decoration:none; color:var(--fg); }
+.spacer { flex:1; }
+.muted { color:var(--muted); font-size:.9em; }
+.layout { max-width:1200px; margin:0 auto; padding:1rem; }
+.layout.with-tree { display:grid; grid-template-columns:290px 1fr; gap:1.5rem; max-width:none; }
+@media (max-width:800px) { .layout.with-tree { grid-template-columns:1fr; } }
+aside { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.8rem; align-self:start; }
+.tree ul { list-style:none; margin:.2rem 0; padding-left:1rem; border-left:1px dotted var(--line); }
+.tree summary { cursor:pointer; padding:.1rem 0; }
+.tree details.root > summary { font-weight:700; }
+.tree a { text-decoration:none; color:var(--fg); }
+.tree a.current { font-weight:700; color:var(--accent); }
+.recipe-leaf::before { content:"🍽 "; font-size:.8em; }
+.shared-by { font-size:.8em; color:var(--muted); margin-top:.4rem; }
+.inline-add { display:flex; gap:.3rem; margin-top:.4rem; }
+.inline-add input { flex:1; min-width:0; }
+main { min-width:0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:1.2rem; }
+.narrow { max-width:420px; margin:2rem auto; }
+label { display:block; margin:.6rem 0; font-weight:600; }
+label.inline { display:inline; font-weight:400; }
+input, select, textarea, button { font:inherit; }
+input:not([type=checkbox]), select, textarea { display:block; width:100%; padding:.45rem .6rem; border:1px solid #ccc; border-radius:6px; margin-top:.2rem; background:#fff; }
+.row { display:flex; gap:.5rem; align-items:center; margin:.5rem 0; flex-wrap:wrap; }
+.row input, .row select { width:auto; flex:1; min-width:10rem; margin:0; }
+button, .btn { display:inline-block; padding:.4rem .8rem; border:1px solid #bbb; background:#fff; border-radius:6px; cursor:pointer; text-decoration:none; color:var(--fg); }
+button.primary, .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.danger { color:#a00; border-color:#d99; }
+button.link { border:none; background:none; padding:0 .3rem; color:var(--accent); }
+button.link.danger { color:#a00; }
+form { margin:0; }
+.actions { display:flex; gap:.5rem; margin:.8rem 0; flex-wrap:wrap; }
+.list { list-style:none; padding:0; }
+.list li { padding:.3rem 0; border-bottom:1px solid var(--line); display:flex; gap:.5rem; align-items:center; }
+.badge { background:#eee; border-radius:10px; padding:0 .5rem; font-size:.8em; }
+.crumbs { color:var(--muted); font-size:.9em; }
+.flash { padding:.6rem .9rem; border-radius:6px; margin-bottom:.8rem; }
+.flash.error { background:#fde8e8; border:1px solid #f5b5b5; }
+.flash.info { background:#e8f3e8; border:1px solid #b5d9b5; }
+.manage { margin-top:1.5rem; padding:.6rem; border:1px solid var(--line); border-radius:6px; background:var(--card); }
+table { border-collapse:collapse; width:100%; background:var(--card); }
+th, td { border-bottom:1px solid var(--line); padding:.4rem .6rem; text-align:left; vertical-align:middle; }
+.acts { display:flex; gap:.3rem; align-items:center; flex-wrap:wrap; }
+img.dish { max-width:100%; max-height:380px; border-radius:8px; display:block; margin:.8rem 0; }
+img.dish.thumb { max-height:120px; display:inline-block; vertical-align:middle; }
+.rsection { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.5rem 1.2rem 1rem; margin:1rem 0; }
+.rsection h3 { text-transform:uppercase; font-size:.85rem; letter-spacing:.08em; color:var(--muted); margin-bottom:.3rem; }
+.method { white-space:pre-wrap; }
+fieldset.section { border:1px solid var(--line); border-radius:8px; margin:1rem 0; background:var(--card); }
+textarea { resize:vertical; }
+
+.comments{margin-top:2rem}.comment{border-top:1px solid #ddd;padding:.5rem 0}.comment-body{white-space:pre-wrap;margin:.25rem 0}.comments textarea{width:100%}form.inline{display:inline;margin-left:.5rem}

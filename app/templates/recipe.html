@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% from '_recipe_body.html' import recipe_body %}
+{% set current_recipe_id = recipe.id %}
+{% if node %}{% set current_node_id = node.id %}{% endif %}
+{% block title %}{{ recipe.title }} – {% endblock %}
+{% block content %}
+{% if node %}<div class="crumbs">
+  {% for a in node.ancestors() %}<a href="{{ url_for('main.node_view', node_id=a.id) }}">{{ a.name }}</a> / {% endfor %}
+  <a href="{{ url_for('main.node_view', node_id=node.id) }}">{{ node.name }}</a></div>{% endif %}
+<h1>{{ recipe.title }}</h1>
+<p class="muted">By {{ recipe.owner.label }}</p>
+<div class="actions">
+  {% if can_edit %}<a class="btn" href="{{ url_for('recipes.recipe_edit', recipe_id=recipe.id, node=node.id if node else none) }}">Edit</a>{% endif %}
+  <a class="btn" href="{{ url_for('recipes.recipe_print', recipe_id=recipe.id) }}" target="_blank">Print</a>
+  <a class="btn" href="{{ url_for('recipes.recipe_pdf', recipe_id=recipe.id) }}">PDF</a>
+  {% if is_owner %}
+  <form method="post" action="{{ url_for('recipes.recipe_sharing', recipe_id=recipe.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="shared" value="{{ '0' if recipe.is_shared else '1' }}">
+    {% if node %}<input type="hidden" name="node" value="{{ node.id }}">{% endif %}
+    <button class="btn">{{ '✔ Shared with my people – click to stop' if recipe.is_shared else 'Share with my people' }}</button>
+  </form>
+  <form method="post" action="{{ url_for('recipes.recipe_delete', recipe_id=recipe.id) }}"
+        data-confirm="Delete this recipe everywhere, including all shared references?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">Delete everywhere</button>
+  </form>
+  {% endif %}
+</div>
+{% if recipe.has_image %}<img class="dish" src="{{ url_for('recipes.recipe_image', recipe_id=recipe.id) }}" alt="{{ recipe.title }}">{% endif %}
+{{ recipe_body(recipe) }}
+
+<section id="comments" class="comments">
+  <h2>Comments</h2>
+  {% for c in recipe.comments %}
+  <div class="comment">
+    <div class="muted"><strong>{{ c.author.label }}</strong> · {{ c.created_at.strftime('%Y-%m-%d %H:%M') }} UTC
+      {% if c.author_id == current_user.id or is_owner %}
+      <form method="post" action="{{ url_for('recipes.comment_delete', comment_id=c.id) }}" class="inline" data-confirm="Delete this comment?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if node %}<input type="hidden" name="node" value="{{ node.id }}">{% endif %}
+        <button class="danger">Delete</button>
+      </form>{% endif %}
+    </div>
+    <p class="comment-body">{{ c.body }}</p>
+  </div>
+  {% else %}<p class="muted">No comments yet.</p>{% endfor %}
+  <form method="post" action="{{ url_for('recipes.comment_add', recipe_id=recipe.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if node %}<input type="hidden" name="node" value="{{ node.id }}">{% endif %}
+    <textarea name="body" rows="3" maxlength="2000" placeholder="Add a comment…" required></textarea>
+    <button>Add comment</button>
+  </form>
+</section>
+
+{% if placement and node_lvl >= LEVEL.CONTRIBUTE and targets %}
+<details class="manage"><summary>Move this reference</summary>
+  <form method="post" action="{{ url_for('recipes.placement_move', placement_id=placement.id) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="target_id">{% for t in targets %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+    <button>Move to…</button>
+  </form>
+  <p class="muted">Only this placement moves; the original and other references stay where they are.</p>
+</details>
+{% endif %}
+{% if locations|length > 1 %}
+<p class="muted">Also appears in:
+  {% for p in locations %}<a href="{{ url_for('main.node_view', node_id=p.node_id) }}">{{ p.node.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% endblock %}
