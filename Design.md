@@ -127,7 +127,7 @@ Only the owner can remove a placement or delete the original (which removes all 
 
 ## 9. Pages / routes (summary)
 `/register`, `/login`, `/logout`, `/` (tree + viewer), `/nodes/*` (CRUD, move), `/recipes/*`
-(CRUD, image, print, pdf, place, sharing toggle), `/import` + `/import/confirm` (JSON import, see Import.md), `/people` (circle), `/shared-by-me`, `/admin/users`.
+(CRUD, image, print, pdf, place, sharing toggle), `/node/<id>/move-recipes` (bulk move of placements to another node in the same tree), `/import` + `/import/confirm` (JSON import, see Import.md), `/people` (circle), `/shared-by-me`, `/admin/users`.
 
 ## 10. Security
 Password hashing, CSRF tokens on all POSTs, login rate limiting, authorisation checked server-side on

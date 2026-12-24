@@ -351,3 +351,34 @@ def test_import_page_shows_ai_prompts(app):
     page = a.get("/import").data.decode()
     assert "Prompt A" in page and "Prompt B" in page and "Prompt C" in page
     assert '"format": "forkstack-import"' in page and 'data-copy="prompt-a"' in page
+
+
+def test_bulk_move_recipes_between_nodes(app):
+    a, b = login(app, "a@x.com"), login(app, "b@x.com")
+    src, dst, sub = _post_node(a, "Src"), _post_node(a, "Chicken"), None
+    sub = _post_node(a, "Sub", parent=src)
+    r1, r2, r3 = (_new_recipe(a, src, t) for t in ("One", "Two", "Three"))
+    _new_recipe(a, dst, "Two")  # distinct recipe, same title: allowed
+    with app.app_context():
+        pids = {p.recipe_id: p.id for p in Placement.query.filter_by(node_id=src)}
+    page = a.get(f"/node/{src}").data
+    assert b'id="bulk-move"' in page and b"Chicken" in page
+
+    r = a.post(f"/node/{src}/move-recipes", data={"target_id": dst, "placement": [pids[r1], pids[r2]]})
+    assert r.status_code == 302
+    with app.app_context():
+        assert sorted(p.recipe.title for p in Placement.query.filter_by(node_id=dst)) == ["One", "Two", "Two"]
+        assert [p.recipe.title for p in Placement.query.filter_by(node_id=src)] == ["Three"]
+        assert Recipe.query.count() == 4  # originals untouched
+
+    # a reference already in the target collapses instead of duplicating
+    a.post(f"/node/{src}/move-recipes", data={"target_id": sub, "placement": [pids[r3]]})
+    a.post(f"/node/{sub}/move-recipes", data={"target_id": dst, "placement": [pids[r3]]})
+    with app.app_context():
+        assert Placement.query.filter_by(node_id=sub).count() == 0
+        assert Placement.query.filter_by(node_id=dst).count() == 4
+
+    # not allowed: someone else's node, or no rights
+    assert b.post(f"/node/{dst}/move-recipes", data={"target_id": src, "placement": [1]}).status_code == 404
+    other = _post_node(b, "Mine")
+    assert a.post(f"/node/{dst}/move-recipes", data={"target_id": other, "placement": [1]}).status_code == 404
