@@ -51,6 +51,7 @@ Review the generated file in `migrations/versions/`, then commit it. The contain
 | Orphaned recipes | go to "Unfiled" under owner's My Cook Books |
 | Node move | only within a tree with Contribute+ rights |
 | Language/units | English; metric by convention, free text |
+| Import | JSON file, AI conversion done outside the app (no API keys); preview with per-group destination; duplicates warn + rename/skip; per-chapter files for big books |
 
 ## Building locally
 Use `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build` (the default compose file pulls the published image). Releases: push a `v*` tag; `.github/workflows/publish.yml` publishes to GHCR.

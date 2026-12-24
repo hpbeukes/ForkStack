@@ -17,6 +17,7 @@ RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh \
     && useradd -r -m -u 10001 forkstack
 USER forkstack
 
-ENV FLASK_APP=wsgi.py
+ARG FORKSTACK_VERSION=dev
+ENV FLASK_APP=wsgi.py FORKSTACK_VERSION=$FORKSTACK_VERSION
 EXPOSE 8000
 ENTRYPOINT ["./entrypoint.sh"]

@@ -127,7 +127,7 @@ Only the owner can remove a placement or delete the original (which removes all 
 
 ## 9. Pages / routes (summary)
 `/register`, `/login`, `/logout`, `/` (tree + viewer), `/nodes/*` (CRUD, move), `/recipes/*`
-(CRUD, image, print, pdf, place, sharing toggle), `/people` (circle), `/shared-by-me`, `/admin/users`.
+(CRUD, image, print, pdf, place, sharing toggle), `/node/<id>/move-recipes` (bulk move of placements to another node in the same tree), `/import` + `/import/confirm` (JSON import, see Import.md), `/people` (circle), `/shared-by-me`, `/admin/users`.
 
 ## 10. Security
 Password hashing, CSRF tokens on all POSTs, login rate limiting, authorisation checked server-side on
@@ -172,3 +172,6 @@ None at present.
 - Tests: `tests/test_app.py` (SQLite, permissions/sharing/references), `tests/smoke_docker.py` (end-to-end against the running stack).
 - Sharing history: v1 had per-node/per-recipe shares with per-user levels (incl. "full"); replaced by the global circle model (migration `0003`; old shares were intentionally dropped, nothing was migrated).
 - Because only the owner can delete, contributors can't delete what they add; the owner cleans up. Removing a contributor's recipe from the owner's tree sends it to the contributor's "Unfiled".
+
+## Import
+Bulk import of recipes from a JSON file (AI-converted from PDF/Word outside the app; text-based only, no images). Preview groups recipes by suggested path; per group the user picks an existing node and/or a new path; duplicate titles in the destination are auto-renamed (Title (2)) or skipped; all-or-nothing transaction. Limits: 2000 recipes / 10 MB per file; large books are imported per chapter. Details in Import.md.

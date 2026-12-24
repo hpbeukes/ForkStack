@@ -31,16 +31,16 @@ def create_app(config=None):
         user = db.session.get(User, int(user_id))
         return user if user and user.is_active else None
 
-    from .blueprints import admin, auth, main, recipes
+    from .blueprints import admin, auth, importer, main, recipes
 
-    for bp in (auth.bp, main.bp, recipes.bp, admin.bp):
+    for bp in (auth.bp, main.bp, recipes.bp, admin.bp, importer.bp):
         app.register_blueprint(bp)
 
     @app.context_processor
     def inject():
         from flask_login import current_user
 
-        ctx = {"LEVEL": {"READ": 1, "CONTRIBUTE": 2, "FULL": 3}, "level_names": permissions.LEVEL_NAMES}
+        ctx = {"APP_VERSION": app.config["VERSION"], "LEVEL": {"READ": 1, "CONTRIBUTE": 2, "FULL": 3}, "level_names": permissions.LEVEL_NAMES}
         if current_user.is_authenticated:
             ctx["tree_my"] = permissions.own_roots(current_user)
             ctx["tree_shared"] = permissions.shared_roots(current_user)

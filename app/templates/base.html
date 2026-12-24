@@ -12,6 +12,7 @@
   {% if current_user.is_authenticated %}
   <span class="spacer"></span>
   {% if current_user.is_admin %}<a href="{{ url_for('admin.users') }}">Users</a>{% endif %}
+  <a href="{{ url_for('importer.import_upload') }}">Import</a>
   <a href="{{ url_for('main.circle') }}">My people</a>
   <span class="muted">{{ current_user.label }}</span>
   <form method="post" action="{{ url_for('auth.logout') }}">
@@ -29,6 +30,7 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<footer class="version">ForkStack {{ APP_VERSION }}</footer>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

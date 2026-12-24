@@ -42,9 +42,19 @@
 {% endif %}
 
 <h2>Recipes</h2>
-<ul class="list">
+{% set can_move = level >= LEVEL.CONTRIBUTE and recipe_targets and placements %}
+{% if can_move and placements|length > 1 %}
+<div class="row bulk-tools">
+  <input id="recipe-filter" type="search" placeholder="Filter recipes…" autocomplete="off">
+  <button type="button" class="link" id="select-visible">Tick / untick shown</button>
+  <span class="muted" id="selected-count"></span>
+</div>
+{% endif %}
+<ul class="list" id="recipe-list">
   {% for p in placements %}
-  <li>🍽 <a href="{{ url_for('recipes.recipe_view', recipe_id=p.recipe_id, node=node.id) }}">{{ p.recipe.title }}</a>
+  <li data-title="{{ p.recipe.title|lower }}">
+    {% if can_move %}<input type="checkbox" class="pick" name="placement" value="{{ p.id }}" form="bulk-move" aria-label="Select {{ p.recipe.title }}">{% endif %}
+    🍽 <a href="{{ url_for('recipes.recipe_view', recipe_id=p.recipe_id, node=node.id) }}">{{ p.recipe.title }}</a>
     {% if p.recipe.owner_id != current_user.id %}<span class="muted">by {{ p.recipe.owner.label }}</span>{% endif %}
     {% if p.recipe.placements|length > 1 %}<span class="badge">reference</span>{% endif %}
     {% if level >= LEVEL.FULL %}
@@ -55,6 +65,14 @@
   </li>
   {% else %}<li class="muted">None</li>{% endfor %}
 </ul>
+{% if can_move %}
+<form method="post" id="bulk-move" action="{{ url_for('main.node_move_recipes', node_id=node.id) }}" class="row bulk-move">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Move ticked recipes to
+    <select name="target_id">{% for tid, tpath in recipe_targets %}<option value="{{ tid }}">{{ tpath }}</option>{% endfor %}</select></label>
+  <button>Move ticked</button>
+</form>
+{% endif %}
 {% if level >= LEVEL.CONTRIBUTE and my_recipes %}
 <form method="post" action="{{ url_for('main.node_place', node_id=node.id) }}" class="row">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

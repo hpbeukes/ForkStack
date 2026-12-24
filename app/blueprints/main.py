@@ -64,6 +64,10 @@ def node_view(node_id):
         path=node.ancestors(),
         targets=perm.move_targets(current_user, node.owner_id, {node.id} | node.descendant_ids())
         if level >= perm.CONTRIBUTE else [],
+        recipe_targets=sorted(
+            ((t.id, perm.node_path(t)) for t in perm.move_targets(current_user, node.owner_id, {node.id})),
+            key=lambda x: x[1].lower(),
+        ) if level >= perm.CONTRIBUTE else [],
         is_owner=node.owner_id == current_user.id, shared_via=perm.shared_via(node),
         circle_size=len(perm.circle_of(current_user)),
     )
@@ -125,6 +129,42 @@ def node_place(node_id):
         db.session.add(Placement(recipe_id=recipe.id, node_id=node.id, added_by_id=current_user.id))
         db.session.commit()
     return redirect(url_for("main.node_view", node_id=node.id))
+
+
+@bp.route("/node/<int:node_id>/move-recipes", methods=["POST"])
+@login_required
+def node_move_recipes(node_id):
+    """Bulk-move recipe placements out of this node into another node of the same tree.
+
+    Only the placements move; originals and their other references are untouched.
+    """
+    node = _node_or_404(node_id)
+    _require(node, perm.CONTRIBUTE)
+    target = db.get_or_404(Node, request.form.get("target_id", type=int) or 0)
+    _require(target, perm.CONTRIBUTE)
+    back = redirect(url_for("main.node_view", node_id=node.id))
+    if target.owner_id != node.owner_id:
+        flash("Recipes can only be moved within the same tree.", "error")
+        return back
+    if target.id == node.id:
+        flash("Choose a different node to move to.", "error")
+        return back
+    ids = {int(x) for x in request.form.getlist("placement") if x.isdigit()}
+    if not ids:
+        flash("Tick the recipes you want to move.", "error")
+        return back
+    already = {p.recipe_id for p in Placement.query.filter_by(node_id=target.id)}
+    moved = 0
+    for p in Placement.query.filter(Placement.node_id == node.id, Placement.id.in_(ids)):
+        if p.recipe_id in already:
+            db.session.delete(p)
+        else:
+            p.node_id = target.id
+            already.add(p.recipe_id)
+        moved += 1
+    db.session.commit()
+    flash(f"Moved {moved} recipe{'' if moved == 1 else 's'} to {perm.node_path(target)}.", "info")
+    return back
 
 
 @bp.route("/node/<int:node_id>/sharing", methods=["POST"])

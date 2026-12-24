@@ -21,5 +21,6 @@ Data lives in the `forkstack_db` Docker volume. To change the port, edit `FORKST
 - [INSTALL.md](INSTALL.md) – Docker, Proxmox LXC, HTTPS, releases
 - [Design.md](Design.md) – architecture, data model, behaviour, decisions
 - [Permissions.md](Permissions.md) – sharing and rights rules
+- [Import.md](Import.md) – JSON recipe import (PDF/Word cookbooks via AI)
 - [Configuration.md](Configuration.md) – environment variables, backup, HTTPS
 - [Development.md](Development.md) – local dev, tests, migrations, decision log

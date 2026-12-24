@@ -22,7 +22,12 @@ class Config:
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 1800}
     MAX_IMAGE_MB = int(os.environ.get("FORKSTACK_MAX_IMAGE_MB", "5"))
-    MAX_CONTENT_LENGTH = (MAX_IMAGE_MB + 1) * 1024 * 1024
+    # Large enough for a 10 MB import file; image size is checked separately in process_image.
+    MAX_CONTENT_LENGTH = max(MAX_IMAGE_MB + 1, 11) * 1024 * 1024
+    # The import preview posts several fields per recipe (up to 2000 recipes).
+    MAX_FORM_PARTS = 20000
+    MAX_FORM_MEMORY_SIZE = 8 * 1024 * 1024
+    VERSION = os.environ.get("FORKSTACK_VERSION", "dev")
     IMAGE_MAX_PX = 1600
     MIN_PASSWORD_LENGTH = 10
     HTTPS = _bool("FORKSTACK_HTTPS")

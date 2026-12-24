@@ -250,3 +250,139 @@ def test_admin_only(app):
     a = login(app, "a@x.com")
     assert a.get("/admin/users").status_code == 403
     assert login(app, "admin@x.com").get("/admin/users").status_code == 200
+
+
+import io
+import json
+import re
+
+
+def _upload(c, payload):
+    raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    return c.post("/import", data={"file": (io.BytesIO(raw), "r.json")}, content_type="multipart/form-data")
+
+
+def _sample():
+    sec = [{"group": "", "ingredients": "a", "method": "b"}]
+    return {"format": "forkstack-import", "version": 1, "recipes": [
+        {"title": "Cake", "path": ["Desserts", "Cakes"], "sections": sec},
+        {"title": "Cake", "path": ["Desserts", "Cakes"], "sections": sec},
+        {"title": "Stew", "path": "Mains", "sections": [{"group": "Sauce", "ingredients": ["x", "y"], "method": "m"}]},
+        {"title": "Loose", "sections": sec},
+    ]}
+
+
+def test_import_rejects_bad_files(app):
+    a = login(app, "a@x.com")
+    for bad in (b"not json", json.dumps({"recipes": []}).encode(),
+                json.dumps({"recipes": [{"title": "T", "sections": []}]}).encode(),
+                json.dumps({"recipes": [{"sections": [{"method": "m"}]}]}).encode()):
+        r = _upload(a, bad)
+        assert r.status_code == 302 and "/import" in r.headers["Location"]
+    with app.app_context():
+        assert Recipe.query.count() == 0
+
+
+def test_import_preview_destinations_and_duplicates(app):
+    a = login(app, "a@x.com")
+    mains = _post_node(a, "Mains")
+    existing = _new_recipe(a, mains, "Stew")
+    page = _upload(a, _sample()).data.decode()
+    token = re.search(r'name="token" value="([0-9a-f]{32})"', page).group(1)
+    assert "Duplicate title in this file" in page and "already exists in the destination" in page
+
+    form = {"token": token, "on_duplicate": "rename",
+            "dest_node_0": "", "dest_path_0": "Desserts / Cakes",
+            "dest_node_1": "", "dest_path_1": "Mains",
+            "dest_node_2": "", "dest_path_2": "Misc",
+            "use_0": "1", "use_1": "1", "use_2": "1", "use_3": "1", "title_3": "Renamed loose"}
+    r = a.post("/import/confirm", data=form)
+    assert r.status_code == 200 and b"Import finished" in r.data
+    with app.app_context():
+        titles = lambda name: sorted(p.recipe.title for n in Node.query.filter_by(name=name) for p in n.placements)
+        assert titles("Cakes") == ["Cake", "Cake (2)"]
+        assert titles("Mains") == ["Stew", "Stew (2)"]
+        assert Node.query.filter_by(name="Mains").count() == 1
+        assert Node.query.filter_by(name="Misc").count() == 1
+        assert titles("Misc") == ["Renamed loose"]
+        stew2 = Recipe.query.filter_by(title="Stew (2)").one()
+        assert stew2.owner.email == "a@x.com" and not stew2.is_shared
+        assert stew2.sections[0].group_name == "Sauce" and stew2.sections[0].ingredients == "x\ny"
+    assert a.post("/import/confirm", data=form).status_code == 302
+
+
+def test_import_skip_duplicates_and_all_or_nothing(app):
+    a, b = login(app, "a@x.com"), login(app, "b@x.com")
+    n = _post_node(a, "N")
+    _new_recipe(a, n, "Cake")
+    token = re.search(r'name="token" value="([0-9a-f]{32})"', _upload(a, _sample()).data.decode()).group(1)
+
+    bad = {"token": token, "use_0": "1", "dest_path_0": "Desserts", "use_1": "1", "use_2": "1"}
+    r = a.post("/import/confirm", data=bad)  # group 1 has no destination
+    assert r.status_code == 200 and b"Choose a destination" in r.data
+    with app.app_context():
+        assert Recipe.query.count() == 1 and Node.query.filter_by(name="Desserts").count() == 0
+
+    ok = {"token": token, "on_duplicate": "skip", "use_0": "1", "use_1": "1",
+          "dest_node_0": str(n), "dest_node_1": str(n), "dest_node_2": str(n), "dest_node_3": str(n)}
+    r = a.post("/import/confirm", data=ok)
+    assert b"skipped as duplicates" in r.data
+    with app.app_context():
+        assert sorted(r.title for r in Recipe.query.all()) == ["Cake"]
+
+    other = {"token": token, "use_0": "1", "dest_node_0": str(n)}
+    assert b"expired" in b.post("/import/confirm", data=other, follow_redirects=True).data
+
+
+def test_import_large_book_form_over_default_limit(app):
+    a = login(app, "a@x.com")
+    sec = [{"ingredients": "a", "method": "b"}]
+    data = {"recipes": [{"title": f"R{i}", "path": "Book", "sections": sec} for i in range(1500)]}
+    token = re.search(r'name="token" value="([0-9a-f]{32})"', _upload(a, data).data.decode()).group(1)
+    form = {"token": token, "dest_path_0": "Book"}
+    for i in range(1500):
+        form[f"use_{i}"] = "1"
+        form[f"title_{i}"] = f"R{i}"
+    assert b"1500</strong> recipes created" in a.post("/import/confirm", data=form).data
+
+
+def test_import_page_shows_ai_prompts(app):
+    a = login(app, "a@x.com")
+    page = a.get("/import").data.decode()
+    assert "Prompt A" in page and "Prompt B" in page and "Prompt C" in page
+    assert '"format": "forkstack-import"' in page and 'data-copy="prompt-a"' in page
+
+
+def test_bulk_move_recipes_between_nodes(app):
+    a, b = login(app, "a@x.com"), login(app, "b@x.com")
+    src, dst, sub = _post_node(a, "Src"), _post_node(a, "Chicken"), None
+    sub = _post_node(a, "Sub", parent=src)
+    r1, r2, r3 = (_new_recipe(a, src, t) for t in ("One", "Two", "Three"))
+    _new_recipe(a, dst, "Two")  # distinct recipe, same title: allowed
+    with app.app_context():
+        pids = {p.recipe_id: p.id for p in Placement.query.filter_by(node_id=src)}
+    page = a.get(f"/node/{src}").data
+    assert b'id="bulk-move"' in page and b"Chicken" in page
+
+    r = a.post(f"/node/{src}/move-recipes", data={"target_id": dst, "placement": [pids[r1], pids[r2]]})
+    assert r.status_code == 302
+    with app.app_context():
+        assert sorted(p.recipe.title for p in Placement.query.filter_by(node_id=dst)) == ["One", "Two", "Two"]
+        assert [p.recipe.title for p in Placement.query.filter_by(node_id=src)] == ["Three"]
+        assert Recipe.query.count() == 4  # originals untouched
+
+    # a reference already in the target collapses instead of duplicating
+    a.post(f"/node/{src}/move-recipes", data={"target_id": sub, "placement": [pids[r3]]})
+    a.post(f"/node/{sub}/move-recipes", data={"target_id": dst, "placement": [pids[r3]]})
+    with app.app_context():
+        assert Placement.query.filter_by(node_id=sub).count() == 0
+        assert Placement.query.filter_by(node_id=dst).count() == 4
+
+    # not allowed: someone else's node, or no rights
+    assert b.post(f"/node/{dst}/move-recipes", data={"target_id": src, "placement": [1]}).status_code == 404
+    other = _post_node(b, "Mine")
+    assert a.post(f"/node/{dst}/move-recipes", data={"target_id": other, "placement": [1]}).status_code == 404
+
+
+def test_version_shown_in_footer(app):
+    assert b"ForkStack dev" in app.test_client().get("/login").data
