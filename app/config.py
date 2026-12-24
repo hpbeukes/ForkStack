@@ -27,6 +27,7 @@ class Config:
     # The import preview posts several fields per recipe (up to 2000 recipes).
     MAX_FORM_PARTS = 20000
     MAX_FORM_MEMORY_SIZE = 8 * 1024 * 1024
+    VERSION = os.environ.get("FORKSTACK_VERSION", "dev")
     IMAGE_MAX_PX = 1600
     MIN_PASSWORD_LENGTH = 10
     HTTPS = _bool("FORKSTACK_HTTPS")

@@ -38,6 +38,14 @@ Back up the whole container with Proxmox backups, plus a `mysqldump` (see [Confi
 `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build` – see [Development.md](Development.md).
 
 ## Publishing a release (maintainer)
-Tag and push: `git tag v1.0.0 && git push origin v1.0.0`. The GitHub Action builds a multi-arch image
-(amd64 + arm64) and pushes it to GHCR. After the first push, set the package visibility to **Public**
-(GitHub → Packages → forkstack → Package settings) so others can pull it without logging in.
+Releases are triggered by a **tag**, not by a pull request:
+1. Merge the PR into `main`.
+2. Tag the merged commit: `git checkout main && git pull && git tag v1.1.0 && git push origin v1.1.0`
+   (or on GitHub: **Releases → Draft a new release → choose/create tag `v1.1.0` on `main` → Publish**).
+3. The Action builds a multi-arch image (amd64 + arm64) and pushes `:1.1.0`, `:1.1` and `:latest` to GHCR.
+
+Manual runs on a branch (**Actions → Publish image → Run workflow**) push only `:<branch-name>` and never `:latest`.
+After the first push, set the package visibility to **Public** (GitHub → Packages → forkstack → Package settings).
+
+The running version is shown in the footer of every page: the tag for releases (`v1.1.0`), `<branch>-<commit>` for branch
+builds, and `dev` when built locally without a version.

@@ -382,3 +382,7 @@ def test_bulk_move_recipes_between_nodes(app):
     assert b.post(f"/node/{dst}/move-recipes", data={"target_id": src, "placement": [1]}).status_code == 404
     other = _post_node(b, "Mine")
     assert a.post(f"/node/{dst}/move-recipes", data={"target_id": other, "placement": [1]}).status_code == 404
+
+
+def test_version_shown_in_footer(app):
+    assert b"ForkStack dev" in app.test_client().get("/login").data

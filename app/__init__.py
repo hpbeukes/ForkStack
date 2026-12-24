@@ -40,7 +40,7 @@ def create_app(config=None):
     def inject():
         from flask_login import current_user
 
-        ctx = {"LEVEL": {"READ": 1, "CONTRIBUTE": 2, "FULL": 3}, "level_names": permissions.LEVEL_NAMES}
+        ctx = {"APP_VERSION": app.config["VERSION"], "LEVEL": {"READ": 1, "CONTRIBUTE": 2, "FULL": 3}, "level_names": permissions.LEVEL_NAMES}
         if current_user.is_authenticated:
             ctx["tree_my"] = permissions.own_roots(current_user)
             ctx["tree_shared"] = permissions.shared_roots(current_user)
