@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Import recipes – {% endblock %}
+{% block content %}
+<h1>Import recipes</h1>
+<p>Bring a recipe book (PDF or Word, text-based, not scans) into ForkStack. ForkStack does not read the book itself: you let an
+AI assistant (e.g. Claude) convert it to a JSON file, then upload that file here. Images are not imported.</p>
+
+<h2>Step 1 – Convert the book with an AI assistant</h2>
+<ol>
+  <li>Open your AI assistant and attach the PDF.</li>
+  <li>Paste <strong>Prompt A</strong> below as your first message. It explains the format.</li>
+  <li>Then ask for <strong>one chapter at a time</strong> with <strong>Prompt B</strong>. Large books do not fit in one answer.</li>
+  <li>If an answer stops early, send <strong>Prompt C</strong>.</li>
+  <li>Save each answer as a text file ending in <code>.json</code> (for example <code>chapter-1-desserts.json</code>). The AI may wrap
+      it in a code block; copy only the JSON itself, from <code>{</code> to the final <code>}</code>.</li>
+</ol>
+
+<h3>Prompt A – first message (with the PDF attached)</h3>
+<div class="copybox">
+<textarea id="prompt-a" readonly rows="22">I want to convert the recipes in the attached document into JSON so I can import them into a recipe website.
+Output ONLY valid JSON with no explanation and no extra text. Use exactly this structure:
+
+{
+  "format": "forkstack-import",
+  "version": 1,
+  "recipes": [
+    {
+      "title": "Recipe title",
+      "path": ["Chapter name", "Optional sub-chapter"],
+      "sections": [
+        {"group": "", "ingredients": "one ingredient per line", "method": "one step per line"}
+      ]
+    }
+  ]
+}
+
+Rules:
+- Copy the text faithfully. Do not invent, translate, round or change quantities, units or wording.
+- "path" is the chapter or category the recipe belongs to in the book (top level first).
+- If a recipe has separate parts (for example Sauce and Cake), use one entry in "sections" per part and put the part name in "group".
+  Otherwise use a single section with "group" set to "".
+- "ingredients" and "method" are plain text; separate lines with \n. Do not number the steps unless the book does.
+- Leave out images, photo captions, page numbers, headers and footers.
+- Every recipe needs a "title" and at least one section.
+- Escape quotes inside text correctly so the JSON is valid.
+
+Do not start yet. Reply only with "Ready" and wait for my next message.</textarea>
+<button type="button" class="copy" data-copy="prompt-a">Copy Prompt A</button>
+</div>
+
+<h3>Prompt B – ask for one chapter (repeat for every chapter)</h3>
+<div class="copybox">
+<textarea id="prompt-b" readonly rows="3">Now convert only the chapter "CHAPTER NAME" (pages X to Y) using the structure and rules above. Output ONLY the JSON. Use "CHAPTER NAME" as the first item of "path" for every recipe in it.</textarea>
+<button type="button" class="copy" data-copy="prompt-b">Copy Prompt B</button>
+</div>
+<p class="muted">Replace <code>CHAPTER NAME</code>, <code>X</code> and <code>Y</code>. About 20–50 recipes per file is a comfortable size.</p>
+
+<h3>Prompt C – if the answer was cut off</h3>
+<div class="copybox">
+<textarea id="prompt-c" readonly rows="3">Your answer was cut off. Continue with the next recipe after the last complete one, using the same structure, and output a new complete JSON document (starting with { and ending with }) containing only the remaining recipes. Do not repeat recipes already given.</textarea>
+<button type="button" class="copy" data-copy="prompt-c">Copy Prompt C</button>
+</div>
+<p class="muted">Each answer is its own file, so upload them one after another. If a chapter stops mid-recipe, ignore the broken last recipe.</p>
+
+<h3>The layout ForkStack expects</h3>
+<ul>
+  <li><code>title</code> – required, max 200 characters.</li>
+  <li><code>path</code> – optional; a list such as <code>["Desserts", "Cakes"]</code> or text such as <code>"Desserts / Cakes"</code>.
+      It is only a suggestion: you choose the real destination in the preview.</li>
+  <li><code>sections</code> – required, at least one. Each has <code>group</code> (heading, may be empty), <code>ingredients</code> and <code>method</code>
+      (text, or a list of lines).</li>
+  <li>Up to {{ max_recipes }} recipes and 10 MB per file.</li>
+</ul>
+<details><summary>Show a complete example</summary>
+<pre>{
+  "format": "forkstack-import",
+  "version": 1,
+  "recipes": [
+    {
+      "title": "Chocolate Cake",
+      "path": ["Desserts", "Cakes"],
+      "sections": [
+        {"group": "Cake", "ingredients": "200g flour\n150g sugar\n3 eggs", "method": "Mix the dry ingredients.\nAdd the eggs.\nBake at 180°C for 30 minutes."},
+        {"group": "Sauce", "ingredients": "100g chocolate\n100ml cream", "method": "Melt together and pour over the cake."}
+      ]
+    }
+  ]
+}</pre></details>
+
+<h3>Tips for good results</h3>
+<ul>
+  <li>Check the first file by eye before converting the whole book; adjust Prompt A if something is off and start again.</li>
+  <li>If the file is rejected here, the error names the recipe number. Open the file, fix that recipe, or ask the AI to correct the JSON.</li>
+  <li>Small mistakes can be fixed afterwards with Edit on the recipe.</li>
+</ul>
+
+<h2>Step 2 – Upload the JSON file</h2>
+<p>You will see a preview and choose where each group of recipes goes before anything is created. Imported recipes are private to you.</p>
+<form method="post" enctype="multipart/form-data" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="file" name="file" accept=".json,application/json,text/plain" required>
+  <button>Upload and preview</button>
+</form>
+{% endblock %}

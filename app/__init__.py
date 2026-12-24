@@ -31,9 +31,9 @@ def create_app(config=None):
         user = db.session.get(User, int(user_id))
         return user if user and user.is_active else None
 
-    from .blueprints import admin, auth, main, recipes
+    from .blueprints import admin, auth, importer, main, recipes
 
-    for bp in (auth.bp, main.bp, recipes.bp, admin.bp):
+    for bp in (auth.bp, main.bp, recipes.bp, admin.bp, importer.bp):
         app.register_blueprint(bp)
 
     @app.context_processor

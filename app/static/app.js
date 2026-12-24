@@ -30,6 +30,30 @@
     }
   }
 
+  // Import page: copy prompts to the clipboard
+  document.querySelectorAll('button.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ta = document.getElementById(b.dataset.copy);
+      var done = function () {
+        var old = b.textContent; b.textContent = 'Copied ✔';
+        setTimeout(function () { b.textContent = old; }, 1500);
+      };
+      ta.focus(); ta.select();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(ta.value).then(done, function () { document.execCommand('copy'); done(); });
+      } else { document.execCommand('copy'); done(); }
+    });
+  });
+
+  // Import preview: tick / untick a group
+  document.querySelectorAll('[data-toggle-group]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var boxes = document.querySelectorAll('table[data-group="' + b.dataset.toggleGroup + '"] input[type=checkbox]');
+      var any = Array.prototype.some.call(boxes, function (x) { return x.checked; });
+      boxes.forEach(function (x) { x.checked = !any; });
+    });
+  });
+
   // Recipe form: add / remove ingredient+method groups
   var wrap = document.getElementById('sections');
   if (wrap) {

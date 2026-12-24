@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Import done – {% endblock %}
+{% block content %}
+<h1>Import finished</h1>
+<ul>
+  <li><strong>{{ s.created }}</strong> recipe{{ '' if s.created == 1 else 's' }} created</li>
+  {% if s.nodes_created %}<li>{{ s.nodes_created }} new node{{ '' if s.nodes_created == 1 else 's' }} created</li>{% endif %}
+  {% if s.renamed %}<li>{{ s.renamed }} renamed because the title already existed</li>{% endif %}
+  {% if s.skipped_duplicates %}<li>{{ s.skipped_duplicates }} skipped as duplicates</li>{% endif %}
+  {% if s.skipped_unticked %}<li>{{ s.skipped_unticked }} not selected</li>{% endif %}
+</ul>
+<p><a class="btn" href="{{ url_for('main.home') }}">Back to my cookbooks</a>
+<a class="btn" href="{{ url_for('importer.import_upload') }}">Import another file</a></p>
+{% endblock %}

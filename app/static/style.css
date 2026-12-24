@@ -55,3 +55,5 @@ fieldset.section { border:1px solid var(--line); border-radius:8px; margin:1rem 
 textarea { resize:vertical; }
 
 .comments{margin-top:2rem}.comment{border-top:1px solid #ddd;padding:.5rem 0}.comment-body{white-space:pre-wrap;margin:.25rem 0}.comments textarea{width:100%}form.inline{display:inline;margin-left:.5rem}
+.import-group{margin:1rem 0}.import-group table input[name^=title_]{width:100%}.warn{color:#b45309}pre{white-space:pre-wrap;background:#f6f6f6;padding:.75rem;border-radius:4px}
+.copybox{position:relative;margin:.5rem 0}.copybox textarea{width:100%;font-family:monospace;font-size:.85rem;box-sizing:border-box}.copybox .copy{margin-top:.25rem}

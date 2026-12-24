@@ -17,3 +17,6 @@ htmlcov/
 .idea/
 Thumbs.db
 .DS_Store
+
+# wiki drafts (published via the separate .wiki repo)
+wiki/

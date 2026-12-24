@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Import preview – {% endblock %}
+{% block content %}
+<h1>Import preview</h1>
+<p>{{ total }} recipe{{ '' if total == 1 else 's' }} found in {{ groups|length }} group{{ '' if groups|length == 1 else 's' }}.
+For each group choose where it goes: pick one of your existing nodes, type a new path (created if missing, existing
+names are reused), or both (the path is created below the chosen node). Untick recipes you do not want and edit titles if needed.</p>
+<form method="post" action="{{ url_for('importer.import_confirm') }}" class="import-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <p><label>If a title already exists in the destination:
+    <select name="on_duplicate">
+      <option value="rename" {{ 'selected' if form.get('on_duplicate') != 'skip' }}>Auto-rename (Title (2), Title (3)…)</option>
+      <option value="skip" {{ 'selected' if form.get('on_duplicate') == 'skip' }}>Skip the recipe</option>
+    </select></label></p>
+  {% for g in groups %}
+  <fieldset class="import-group">
+    <legend>{{ g.label }} <span class="muted">({{ g['items']|length }})</span></legend>
+    <div class="row">
+      <label>Existing node
+        <select name="dest_node_{{ g.index }}">
+          <option value="">(top level – My Cook Books)</option>
+          {% for nid, npath in nodes %}<option value="{{ nid }}" {{ 'selected' if form.get('dest_node_' ~ g.index) == nid|string }}>{{ npath }}</option>{% endfor %}
+        </select></label>
+      <label>New path below it
+        <input name="dest_path_{{ g.index }}" maxlength="500" placeholder="e.g. Desserts / Cakes"
+               value="{{ form.get('dest_path_' ~ g.index, g.path|join(' / ')) }}"></label>
+      <button type="button" class="link" data-toggle-group="{{ g.index }}">Tick / untick all</button>
+    </div>
+    <table data-group="{{ g.index }}">
+      {% for i, r in g['items'] %}
+      <tr>
+        <td><input type="checkbox" name="use_{{ i }}" value="1" {{ 'checked' if not form or form.get('use_' ~ i) }}></td>
+        <td><input name="title_{{ i }}" maxlength="200" value="{{ form.get('title_' ~ i, r.title) }}"></td>
+        <td class="muted">{{ r.sections|length }} section{{ '' if r.sections|length == 1 else 's' }}</td>
+        <td>{% if i in warnings %}<span class="warn">⚠ {{ warnings[i] }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </fieldset>
+  {% endfor %}
+  <button>Import selected recipes</button>
+  <a class="btn" href="{{ url_for('importer.import_upload') }}">Cancel</a>
+</form>
+{% endblock %}
